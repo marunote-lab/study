@@ -1,0 +1,15 @@
+---
+layout: null
+---
+{%- comment -%}
+  検索用に、教材の全ページ（.md）の題名・URL・本文を 1 つにまとめる。
+  例：[{"t":"14 コマンドの一覧","u":"/study/…/14_….html","c":"仕事で触ったコマンド…"}]
+{%- endcomment -%}
+[
+{%- assign sep = "" -%}
+{%- for p in site.pages -%}
+{%- unless p.name contains ".md" -%}{%- continue -%}{%- endunless -%}
+{{ sep }}{"t":{{ p.title | default: p.name | jsonify }},"u":{{ p.url | relative_url | jsonify }},"c":{{ p.content | strip_html | normalize_whitespace | jsonify }}}
+{%- assign sep = "," -%}
+{%- endfor -%}
+]

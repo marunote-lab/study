@@ -1,0 +1,77 @@
+<!--
+  全ページの先頭に検索欄を差し込む。
+  文字のまとめ（search.json）は、最初に文字を打ったときに 1 回だけ読む。
+  「含まれているか」で探すので、日本語でも見つかる。空白で区切ると、全部を含むページだけ出る。
+-->
+<style>
+#ms-box { margin: 0 0 1.5em; }
+#ms-q { width: 100%; box-sizing: border-box; padding: .5em .7em; font-size: 16px; border: 1px solid #d0d7de; border-radius: 6px; }
+#ms-res { list-style: none; padding: 0; margin: .5em 0 0; }
+#ms-res li { padding: .5em 0; border-bottom: 1px solid #eaecef; }
+#ms-res .ms-s { display: block; color: #57606a; font-size: .9em; }
+#ms-res mark { background: #fff8c5; }
+</style>
+<script>
+(function () {
+  var INDEX_URL = '{{ "/search.json" | relative_url }}?v={{ site.github.build_revision }}';
+  var MAX_RESULTS = 20;
+  var SNIPPET_CHARS = 40;
+  var docs = null;
+  var loading = null;
+
+  // 画面に出す前に、< や & などを文字のまま見えるよう置き換える
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // 見つかった言葉の前後だけを切り出し、言葉に印を付ける
+  function snippet(text, term) {
+    var i = text.toLowerCase().indexOf(term);
+    if (i < 0) return esc(text.slice(0, SNIPPET_CHARS * 2));
+    var from = Math.max(0, i - SNIPPET_CHARS);
+    var to = Math.min(text.length, i + term.length + SNIPPET_CHARS);
+    return (from > 0 ? '…' : '') + esc(text.slice(from, i))
+      + '<mark>' + esc(text.slice(i, i + term.length)) + '</mark>'
+      + esc(text.slice(i + term.length, to)) + (to < text.length ? '…' : '');
+  }
+
+  function render(list, q) {
+    var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    list.innerHTML = '';
+    if (!terms.length) return;
+
+    var hits = docs.filter(function (d) {
+      var hay = (d.t + ' ' + d.c).toLowerCase();
+      return terms.every(function (t) { return hay.indexOf(t) >= 0; });
+    });
+    if (!hits.length) { list.innerHTML = '<li>見つかりませんでした</li>'; return; }
+
+    list.innerHTML = hits.slice(0, MAX_RESULTS).map(function (d) {
+      return '<li><a href="' + esc(d.u) + '">' + esc(d.t) + '</a>'
+        + '<span class="ms-s">' + snippet(d.c, terms[0]) + '</span></li>';
+    }).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var body = document.querySelector('.markdown-body');
+    if (!body) return;
+
+    var box = document.createElement('div');
+    box.id = 'ms-box';
+    box.innerHTML = '<input id="ms-q" type="search" placeholder="教材の中を探す（例：grep、ハッシュ）" aria-label="教材の中を探す">'
+      + '<ul id="ms-res"></ul>';
+    body.insertBefore(box, body.firstChild);
+
+    var input = box.querySelector('#ms-q');
+    var list = box.querySelector('#ms-res');
+    input.addEventListener('input', function () {
+      if (docs) { render(list, input.value); return; }
+      loading = loading || fetch(INDEX_URL).then(function (r) { return r.json(); });
+      loading.then(function (data) { docs = data; render(list, input.value); })
+        .catch(function () { list.innerHTML = '<li>検索の準備に失敗しました</li>'; });
+    });
+  });
+})();
+</script>
