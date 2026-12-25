@@ -16,13 +16,13 @@ ORDER BY 列 DESC       -- どの順で（DESC は大きい順）
 LIMIT 10;              -- 何件まで
 ```
 
-例：2026 年の予約を、新しい順に 10 件
+例：2026 年の申込を、新しい順に 10 件
 
 ```sql
-SELECT id, reserve_date, user_name
-FROM reservations
-WHERE reserve_date >= '2026-01-01'
-ORDER BY reserve_date DESC
+SELECT id, entry_date, user_name
+FROM entries
+WHERE entry_date >= '2026-01-01'
+ORDER BY entry_date DESC
 LIMIT 10;
 ```
 
